@@ -3,7 +3,7 @@ const { Pool } = require('pg');
 
 // --- 1. Database Connection ---
 // I've added your connection string here:
-const CONNECTION_STRING = 'postgresql://neondb_owner:npg_2oCKSB3DIWHl@ep-lingering-recipe-aflmkjen-pooler.c-2.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require'; 
+const CONNECTION_STRING = process.env.DATABASE_URL; 
 // ------------------------------------------------
 
 // Set up the database connection pool
