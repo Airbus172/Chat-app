@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SchoolChat</title>
+  
+  <style>
+    :root {
+      --bg-primary: #1a1a1a;
+      --bg-secondary: #2a2a2a;
+      --bg-modal: #252525;
+      --text-primary: #f0f0f0;
+      --text-secondary: #a0a0a0;
+      --text-brand: #ffffff;
+      --accent: #007bff;
+      --accent-red: #dc3545;
+      --border-color: #3a3a3a;
+      --bubble-sent: #005c99;
+      --bubble-received: #333;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    
+    body[data-theme="light"] {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f0f0f0;
+      --bg-modal: #ffffff;
+      --text-primary: #1a1a1a;
+      --text-secondary: #555555;
+      --text-brand: #000000;
+      --accent: #007bff;
+      --border-color: #ddd;
+      --bubble-sent: #007bff;
+      --bubble-received: #e9e9eb;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    
+    button { cursor: pointer; border: none; background: none; color: inherit; }
+    input { font-family: inherit; }
+    
+    /* --- Main App Layout --- */
+    #app-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    
+    .header-icon {
+      font-size: 1.5rem;
+      padding: 0.5rem;
+      border-radius: 50%;
+      transition: background-color 0.2s;
+    }
+    .header-icon:hover { background-color: var(--bg-secondary); }
+    
+    #profile-button img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border-color);
+    }
+    
+    .app-title { text-align: center; }
+    .app-title h1 {
+      font-size: 2.5rem;
+      color: var(--text-brand);
+      font-weight: 700;
+    }
+    .app-title p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: right;
+      margin-top: -5px;
+    }
+    
+    /* --- User Info & Add Contact --- */
+    .user-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem;
+      background-color: var(--bg-secondary);
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+    }
+    
+    #user-code-section {
+      flex-basis: 300px;
+      flex-grow: 1;
+    }
+    #add-contact-section {
+      flex-basis: 300px;
+      flex-grow: 1;
+    }
+    
+    .action-box {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .action-box label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+    
+    .code-display {
+      display: flex;
+      gap: 0.5rem;
+    }
+    #user-code {
+      flex-grow: 1;
+      font-size: 1.25rem;
+      font-weight: 600;
+      padding: 0.75rem;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    #copy-code-button {
+      flex-shrink: 0;
+      padding: 0 1rem;
+      font-size: 0.9rem;
+      background-color: var(--accent);
+      color: white;
+      border-radius: 8px;
+      transition: background-color 0.2s;
+    }
+    #copy-code-button:hover { background-color: #0056b3; }
+    
+    .add-contact-form { display: flex; gap: 0.5rem; }
+    #contact-id-input {
+      flex-grow: 1;
+      padding: 0.75rem;
+      font-size: 1.1rem;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      -moz-appearance: textfield;
+    }
+    #contact-id-input::-webkit-outer-spin-button,
+    #contact-id-input::-webkit-inner-spin-button {
+      -webkit-appearance: none; margin: 0;
+    }
+    #add-contact-button {
+      flex-shrink: 0;
+      padding: 0 1.25rem;
+      font-size: 0.9rem;
+      background-color: var(--accent);
+      color: white;
+      border-radius: 8px;
+      transition: background-color 0.2s;
+    }
+    
+    /* --- Contact Catalogue --- */
+    #contact-catalogue {
+      flex-grow: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 1.5rem;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    
+    .contact-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .contact-card.empty { cursor: default; }
+    
+    .contact-avatar {
+      position: relative;
+      width: 80px;
+      height: 80px;
+    }
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--border-color);
+      transition: border-color 0.2s;
+    }
+    .contact-card:hover .avatar-img { border-color: var(--accent); }
+    .contact-card.empty .avatar-img {
+      background-color: var(--bg-secondary);
+      border-color: var(--border-color);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: 200;
+    }
+    
+    .notification-dot {
+      position: absolute;
+      top: 0;
+      right: 0;
+      min-width: 24px;
+      height: 24px;
+      background-color: var(--accent-red);
+      color: white;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 2px solid var(--bg-primary);
+    }
+    
+    .contact-name {
+      font-size: 0.9rem;
+      text-align: center;
+      color: var(--text-primary);
+    }
+    .contact-card.empty .contact-name { color: var(--text-secondary); }
+    
+    /* --- Modals (Profile & Chat) --- */
+    .modal-overlay {
+      display: none; /* Hidden by default */
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* --- Profile Modal --- */
+    #profile-modal .modal-content {
+      background-color: var(--bg-modal);
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      width: 90%;
+      max-width: 400px;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 1.5rem;
+      color: var(--text-secondary);
+    }
+    #profile-modal h2 { margin-bottom: 1.5rem; }
+    #profile-form label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    #profile-form input[type="text"] {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 1rem;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+    #profile-form input[type="file"] {
+      margin-bottom: 1.5rem;
+      color: var(--text-secondary);
+    }
+    #profile-save-button {
+      width: 100%;
+      padding: 0.85rem;
+      font-size: 1rem;
+      font-weight: 600;
+      background-color: var(--accent);
+      color: white;
+      border-radius: 8px;
+    }
+    
+    /* --- Chat Modal --- */
+    #chat-modal {
+      align-items: stretch;
+      justify-content: stretch;
+      background: var(--bg-primary);
+      /* Full screen on mobile, inset on desktop */
+      @media (min-width: 769px) {
+        top: 50px; left: 50px; right: 50px; bottom: 50px;
+        width: auto; height: auto;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+    }
+    #chat-modal .modal-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .chat-header {
+      display: flex;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      z-index: 10;
+    }
+    #chat-close-button { font-size: 1.75rem; margin-right: 1rem; }
+    #chat-header-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      margin-right: 1rem;
+      object-fit: cover;
+    }
+    #chat-header-name { font-weight: 600; }
+    
+    .message-container {
+      flex-grow: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .message-bubble {
+      max-width: 70%;
+      padding: 0.75rem 1rem;
+      border-radius: 18px;
+      margin-bottom: 0.75rem;
+      line-height: 1.4;
+      font-size: 0.95rem;
+    }
+    .message-bubble.sent {
+      background-color: var(--bubble-sent);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .message-bubble.received {
+      background-color: var(--bubble-received);
+      color: var(--text-primary);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    
+    .message-composer {
+      display: flex;
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-secondary);
+    }
+    #message-input {
+      flex-grow: 1;
+      margin-right: 1rem;
+      padding: 0.85rem;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+    }
+    #send-button {
+      width: auto;
+      padding: 0 1.5rem;
+      font-weight: 600;
+      background-color: var(--accent);
+      color: white;
+      border-radius: 20px;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <div class="modal-overlay" id="profile-modal" style="display: none;">
+    <div class="modal-content">
+      <button class="modal-close" id="profile-close-button">&times;</button>
+      <h2>My Profile</h2>
+      <form id="profile-form">
+        <label for="display-name">Display Name</label>
+        <input type="text" id="display-name" required>
+        
+        <label for="avatar-upload">Upload Profile Photo</label>
+        <input type="file" id="avatar-upload" accept="image/png, image/jpeg">
+        
+        <button type="submit" id="profile-save-button">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="chat-modal" style="display: none;">
+    <div class="modal-content">
+      <header class="chat-header">
+        <button id="chat-close-button" aria-label="Close chat">&times;</button>
+        <img id="chat-header-avatar" src="" alt="">
+        <span id="chat-header-name"></span>
+      </header>
+      <div class="message-container" id="message-container">
+        </div>
+      <form class="message-composer" id="message-form">
+        <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off" required>
+        <button type="submit" id="send-button">Send</button>
+      </form>
+    </div>
+  </div>
+  
+  <div id="app-container">
+    <header class="app-header">
+      <button class="header-icon" id="profile-button">
+        <img id="profile-button-avatar" src="https://api.dicebear.com/8.x/initials/svg?seed=User" alt="My Profile">
+      </button>
+      <div class="app-title">
+        <h1>SchoolChat</h1>
+        <p>Made by Ewan Roth</p>
+      </div>
+      <button class="header-icon" id="theme-toggle">☀️</button>
+    </header>
+    
+    <section class="user-actions">
+      <div class="action-box" id="user-code-section">
+        <label>Your Code (Click to Copy)</label>
+        <div class="code-display">
+          <span id="user-code"></span>
+          <button id="copy-code-button">Copy</button>
+        </div>
+      </div>
+      <div class="action-box" id="add-contact-section">
+        <label>Add Friend's Code</label>
+        <form class="add-contact-form" id="add-contact-form">
+          <input type="number" id="contact-id-input" placeholder="e.g. 12345" required>
+          <button type="submit" id="add-contact-button">Add</button>
+        </form>
+      </div>
+    </section>
+    
+    <main id="contact-catalogue">
+      </main>
+  </div>
+  
+
+  <script src="/socket.io/socket.io.js"></script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      
+      // --- State (The app's memory) ---
+      let currentUserId = null;
+      let activeChatPartner = null;
+      let socket = null;
+      let unreadCounts = {}; // { '12345': 2, '67890': 5 }
+      let contacts = [];
+      const MAX_CONTACT_SLOTS = 20; // Number of "empty" slots to show
+      
+      // --- DOM Elements ---
+      const profileModal = document.getElementById('profile-modal');
+      const profileButton = document.getElementById('profile-button');
+      const profileButtonAvatar = document.getElementById('profile-button-avatar');
+      const profileCloseButton = document.getElementById('profile-close-button');
+      const profileForm = document.getElementById('profile-form');
+      const displayNameInput = document.getElementById('display-name');
+      const avatarUploadInput = document.getElementById('avatar-upload');
+      
+      const chatModal = document.getElementById('chat-modal');
+      const chatCloseButton = document.getElementById('chat-close-button');
+      const chatHeaderAvatar = document.getElementById('chat-header-avatar');
+      const chatHeaderName = document.getElementById('chat-header-name');
+      const messageContainer = document.getElementById('message-container');
+      const messageForm = document.getElementById('message-form');
+      const messageInput = document.getElementById('message-input');
+      
+      const themeToggle = document.getElementById('theme-toggle');
+      const userCode = document.getElementById('user-code');
+      const copyCodeButton = document.getElementById('copy-code-button');
+      const addContactForm = document.getElementById('add-contact-form');
+      const contactIdInput = document.getElementById('contact-id-input');
+      const contactCatalogue = document.getElementById('contact-catalogue');
+      
+      // --- Initialization (Runs when the page first loads) ---
+      async function initializeApp() {
+        currentUserId = localStorage.getItem('chatAppUserId');
+        
+        if (!currentUserId) {
+          const res = await fetch('/api/issue-id', { method: 'POST' });
+          const newUser = await res.json();
+          currentUserId = newUser.id;
+          localStorage.setItem('chatAppUserId', currentUserId);
+          await loadProfile(newUser);
+        } else {
+          currentUserId = Number(currentUserId);
+          const res = await fetch(`/api/users/${currentUserId}`);
+          if (res.ok) {
+            await loadProfile(await res.json());
+          } else {
+            localStorage.removeItem('chatAppUserId');
+            await initializeApp();
+            return;
+          }
+        }
+        
+        userCode.textContent = currentUserId;
+        
+        await loadUnreadCounts();
+        contacts = await getContacts();
+        renderCatalogue();
+        
+        connectSocket();
+        setupEventListeners();
+        
+        // Init theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.body.dataset.theme = savedTheme;
+        themeToggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      }
+      
+      // --- Profile & Data Loading ---
+      function loadProfile(user) {
+        displayNameInput.value = user.display_name;
+        profileButtonAvatar.src = user.avatar_url;
+      }
+      
+      async function getContacts() {
+        try {
+          const res = await fetch(`/api/contacts/${currentUserId}`);
+          return await res.json();
+        } catch (err) { console.error(err); return []; }
+      }
+      
+      async function loadUnreadCounts() {
+        try {
+          const res = await fetch(`/api/messages/unread-counts/${currentUserId}`);
+          unreadCounts = await res.json(); // e.g., { '12345': 3, '67890': 1 }
+        } catch (err) { console.error(err); }
+      }
+      
+      // --- Main Rendering Function ---
+      function renderCatalogue() {
+        contactCatalogue.innerHTML = ''; // Clear the grid
+        
+        // 1. Sort contacts: Unread first, then alphabetically
+        const sortedContacts = [...contacts].sort((a, b) => {
+          const unreadA = unreadCounts[a.id] || 0;
+          const unreadB = unreadCounts[b.id] || 0;
+          
+          if (unreadA > 0 && unreadB === 0) return -1; // A comes first
+          if (unreadB > 0 && unreadA === 0) return 1;  // B comes first
+          
+          return a.display_name.localeCompare(b.display_name); // Alphabetical
+        });
+        
+        // 2. Render sorted contacts
+        sortedContacts.forEach(contact => {
+          const unread = unreadCounts[contact.id] || 0;
+          const card = document.createElement('div');
+          card.className = 'contact-card';
+          card.dataset.contactId = contact.id;
+          card.innerHTML = `
+            <div class="contact-avatar">
+              <img src="${contact.avatar_url}" alt="" class="avatar-img">
+              ${unread > 0 ? `<div class="notification-dot">${unread}</div>` : ''}
+            </div>
+            <span class="contact-name">${contact.display_name}</span>
+          `;
+          card.addEventListener('click', () => openChat(contact));
+          contactCatalogue.appendChild(card);
+        });
+        
+        // 3. Render empty slots
+        const emptySlots = MAX_CONTACT_SLOTS - contacts.length;
+        for (let i = 0; i < emptySlots; i++) {
+          const card = document.createElement('div');
+          card.className = 'contact-card empty';
+          card.innerHTML = `
+            <div class="contact-avatar">
+              <div class="avatar-img">?</div>
+            </div>
+            <span class="contact-name">Empty</span>
+          `;
+          contactCatalogue.appendChild(card);
+        }
+      }
+      
+      // --- Event Listeners Setup ---
+      function setupEventListeners() {
+        // Profile Modal
+        profileButton.addEventListener('click', () => profileModal.style.display = 'flex');
+        profileCloseButton.addEventListener('click', () => profileModal.style.display = 'none');
+        
+        profileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          
+          // NEW: Use FormData to send file and text
+          const formData = new FormData();
+          formData.append('displayName', displayNameInput.value);
+          if (avatarUploadInput.files.length > 0) {
+            formData.append('avatar', avatarUploadInput.files[0]);
+          }
+          
+          try {
+            const res = await fetch(`/api/users/${currentUserId}/update`, {
+              method: 'POST',
+              body: formData, // No 'Content-Type' header needed
+            });
+            const updatedUser = await res.json();
+            loadProfile(updatedUser);
+            profileModal.style.display = 'none';
+            avatarUploadInput.value = ''; // Clear file input
+            alert('Profile saved!');
+          } catch (err) {
+            console.error(err);
+            alert('Error saving profile.');
+          }
+        });
+        
+        // Chat Modal
+        chatCloseButton.addEventListener('click', () => {
+          chatModal.style.display = 'none';
+          activeChatPartner = null;
+        });
+        
+        // Theme Toggle
+        themeToggle.addEventListener('click', () => {
+          const newTheme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.body.dataset.theme = newTheme;
+          themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+          localStorage.setItem('theme', newTheme);
+        });
+        
+        // Copy Code
+        copyCodeButton.addEventListener('click', () => {
+          navigator.clipboard.writeText(currentUserId).then(() => {
+            copyCodeButton.textContent = 'Copied!';
+            setTimeout(() => copyCodeButton.textContent = 'Copy', 2000);
+          });
+        });
+        
+        // Add Contact
+        addContactForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const contactId = Number(contactIdInput.value);
+          if (!contactId || contactId === currentUserId) {
+            alert('Invalid ID.'); return;
+          }
+          
+          try {
+            const res = await fetch(`/api/contacts/${currentUserId}/${contactId}`, { method: 'POST' });
+            if (!res.ok) throw new Error((await res.json()).error);
+            
+            const newContact = await res.json();
+            contacts.push(newContact); // Add to our local list
+            renderCatalogue(); // Re-render the grid
+            
+            contactIdInput.value = '';
+            alert('Contact added!');
+          } catch (err) {
+            alert(`Error: ${err.message}`);
+          }
+        });
+        
+        // Send Message
+        messageForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const content = messageInput.value.trim();
+          if (content && activeChatPartner && socket) {
+            socket.emit('private-message', {
+              from: currentUserId,
+              to: activeChatPartner.id,
+              content: content,
+            }, (ack) => {
+              if (ack.status === 'error') alert('Failed to send message.');
+            });
+            messageInput.value = '';
+          }
+        });
+      }
+      
+      // --- Chat Functions ---
+      async function openChat(contact) {
+        activeChatPartner = contact;
+        
+        // 1. Show modal and set header
+        chatHeaderAvatar.src = contact.avatar_url;
+        chatHeaderName.textContent = contact.display_name;
+        chatModal.style.display = 'flex';
+        
+        // 2. Clear unread messages
+        if (unreadCounts[contact.id] > 0) {
+          delete unreadCounts[contact.id];
+          renderCatalogue(); // Re-render grid to remove dot
+          markMessagesAsRead(contact.id); // Tell server
+        }
+        
+        // 3. Load message history
+        messageContainer.innerHTML = 'Loading...';
+        const res = await fetch(`/api/messages/${currentUserId}/${contact.id}`);
+        const messages = await res.json();
+        messageContainer.innerHTML = '';
+        messages.forEach(appendMessage);
+      }
+      
+      function markMessagesAsRead(senderId) {
+        fetch('/api/messages/mark-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ownerId: currentUserId, senderId: senderId })
+        });
+      }
+      
+      function appendMessage(msg) {
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble';
+        bubble.classList.add(msg.sender_id === currentUserId ? 'sent' : 'received');
+        bubble.textContent = msg.content;
+        messageContainer.appendChild(bubble);
+        messageContainer.scrollTop = messageContainer.scrollHeight; // Scroll to bottom
+      }
+      
+      // --- "Waiter Team" (Socket.IO) Functions ---
+      function connectSocket() {
+        socket = io();
+        socket.emit('join-room', currentUserId);
+        
+        socket.on('new-message', (message) => {
+          if (activeChatPartner && (message.sender_id === activeChatPartner.id || message.sender_id === currentUserId)) {
+            appendMessage(message);
+          }
+        });
+        
+        socket.on('new-contact', (newContact) => {
+          contacts.push(newContact);
+          renderCatalogue();
+          alert(`${newContact.display_name} (ID: ${newContact.id}) added you!`);
+        });
+        
+        socket.on('new-unread-notification', ({ from, count }) => {
+          if (activeChatPartner?.id === from) {
+            // Chat is already open, so just mark as read
+            markMessagesAsRead(from);
+          } else {
+            // Update the count and re-render the grid
+            unreadCounts[from] = count;
+            renderCatalogue();
+          }
+        });
+      }
+      
+      // --- Start The App ---
+      initializeApp();
+      
+    });
+  </script>
+</body>
+</html>
