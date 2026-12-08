@@ -34,7 +34,7 @@ const upload = multer({ storage: storage });
 
 // --- 3. Middleware (No changes) ---
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'Public')));
 app.use('/uploads', express.static(uploadDir));
 
 // --- 4. API Endpoints (All are now 'async') ---
